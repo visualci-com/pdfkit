@@ -1,0 +1,32 @@
+# Fork only: renders a few PDFs with PDFKit built from this commit and sends them to VisualCI.
+name: VisualCI
+
+on:
+  push:
+    branches: ['replay/*-base']
+  pull_request:
+
+jobs:
+  pdfs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: yarn install --immutable
+      - run: yarn rollup -c
+      - run: node visualci/make.mjs visualci-out
+      - name: What pdf.js (PDFKit's test renderer) draws
+        run: node visualci/pdfjs.mjs visualci-out visualci-pdfjs
+      - uses: DocSpring/visualci/clients/github-action@v0.2.24
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdfs
+          path: |
+            visualci-out
+            visualci-pdfjs
